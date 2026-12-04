@@ -4,39 +4,84 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Сверка прайсов и остатков</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:#18272e;font:16px/1.55 system-ui,sans-serif}main{max-width:70rem;margin:auto;padding:2rem 1rem 4rem}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.1;margin:.25rem 0 1rem}h2{font-size:1.3rem}.tag{color:#2c6355;font-weight:700;letter-spacing:.07em;text-transform:uppercase;font-size:.8rem}p{max-width:72ch}section{margin:1rem 0;padding:1.25rem;background:#fff;border:1px solid #d6e0e2;border-radius:1rem}.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}.inputs label{display:grid;gap:.45rem;font-weight:650}input{width:100%;font:inherit}button{font:inherit;font-weight:650;border:1px solid #27624f;border-radius:.5rem;padding:.45rem .85rem;background:#27624f;color:white;cursor:pointer;margin:.35rem .35rem .35rem 0}button.alt{color:#205240;background:white}button:disabled{opacity:.5;cursor:default}#status{font-weight:600}.error{color:#962b27}.table{overflow:auto}table{width:100%;border-collapse:collapse;min-width:45rem}td,th{text-align:left;padding:.45rem;border-bottom:1px solid #d6e0e2;overflow-wrap:anywhere;max-width:18rem}th{color:#275549}code{background:#e8f0ee;padding:0 .2rem}small{color:#3f545a}
-[hidden]{display:none!important}.guide{padding:1rem 1.25rem;background:#e6f3eb;border:1px solid #c0dcce;border-radius:1rem}.guide p{margin:.5rem 0}.linklike{background:transparent;color:#205240;border-color:transparent;text-decoration:underline}.panel{min-width:0;background:#f4f7f8;border-radius:.65rem;padding:1rem}.panel h3{margin:0}.panel p{overflow-wrap:anywhere}.panel label{margin:.45rem 0}.panel select{width:100%;font:inherit;padding:.25rem}.panel table{min-width:20rem;font-size:.86rem}.panel .table{max-height:12rem}.filters{display:flex;flex-wrap:wrap}.filters button[aria-pressed=false]{background:white;color:#205240}footer a{color:#205240}
-textarea{width:100%;font:inherit}input[type=number]{max-width:9rem}.panel-status{min-height:1.55em}details{margin:.5rem 0}main a{color:#205240}
+:root{color-scheme:light;--bg:#f4f6f8;--surface:#fff;--line:#d6dce4;--ink:#172233;--muted:#4e5e72;--blue:#1748a6;--pale:#eaf1ff;--red:#a12824}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+a{color:var(--blue)}main,.bar-inner{width:min(100% - 2rem,75rem);margin-inline:auto}
+.topbar{background:#152438;color:white}.bar-inner{display:flex;align-items:center;gap:clamp(1rem,3vw,2.5rem);min-height:3.5rem;flex-wrap:wrap}
+.brand{font-size:.92rem;font-weight:700;letter-spacing:.025em;white-space:nowrap}.topbar nav{display:flex;gap:.2rem;align-self:stretch}
+.topbar button{margin:0;border:0;border-radius:0;background:none;color:#d9e3f2;min-height:3.5rem;border-bottom:3px solid transparent;padding:.35rem .85rem}
+.topbar button[aria-pressed=true]{color:white;border-color:#85b3ff;background:#213750}
+main{padding:1.55rem 0 3rem}.page-heading{margin-bottom:1.2rem}.page-heading p{margin:.35rem 0 0;color:var(--muted)}
+h1{font-size:clamp(1.65rem,4vw,2.35rem);line-height:1.14;margin:0;font-weight:750;letter-spacing:-.025em}h2{font-size:1.15rem;margin:0}h3{font-size:1rem;margin:0}
+p{margin:.6rem 0;max-width:76ch}small,.muted{color:var(--muted)}small{font-size:.86rem}
+section.surface{margin:0 0 1rem;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:clamp(.85rem,2.6vw,1.4rem)}
+.section-head,.result-head,.lesson-actions{display:flex;align-items:center;justify-content:space-between;gap:.55rem 1rem;flex-wrap:wrap}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.9rem;margin:.75rem 0}
+.file-card,.panel{min-width:0;background:#f8fafc;border:1px solid var(--line);border-radius:.35rem;padding:.9rem}
+.file-card>label{font-weight:700;display:block}.file-card input{display:block;width:100%;margin:.65rem 0}
+input,textarea,select{font:inherit}textarea,select,input[type=number]{background:white;border:1px solid #8797ad;border-radius:.25rem;padding:.35rem}
+textarea,select{width:100%}input[type=number]{max-width:9rem}
+button,input::file-selector-button,.button-link{font:inherit;font-weight:650;border:1px solid var(--blue);border-radius:.35rem;padding:.4rem .8rem;background:var(--blue);color:white;cursor:pointer}
+button{margin:.2rem 0}.button-link{display:inline-block;text-decoration:none}
+button:disabled{opacity:.52;cursor:default}
+button.alt,input::file-selector-button,.button-link.alt{color:var(--blue);background:white;border-color:#a8b7cc}
+input::file-selector-button{margin-right:.5rem}.linklike{background:none;color:var(--blue);border:0;padding-inline:.15rem;text-decoration:underline}
+:focus-visible{outline:3px solid #235cc3;outline-offset:3px}.topbar :focus-visible{outline:2px solid white;outline-offset:-3px}
+#status:empty,.file-status:empty{display:none}.error{color:var(--red)}summary{color:var(--blue);cursor:pointer;font-weight:600}details{margin:.45rem 0}
+.panel p{overflow-wrap:anywhere}.panel label{display:block;margin:.45rem 0}.panel select{display:block}.panel .table{max-height:12rem}
+.table{overflow:auto}table{width:100%;border-collapse:collapse;min-width:45rem}
+th,td{text-align:left;padding:.52rem .55rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere;max-width:20rem}
+th{background:#edf1f6;color:#253a57;font-size:.86rem}tbody tr:nth-child(even){background:#f8fafc}
+.panel table{min-width:19rem;font-size:.86rem}#rows td:nth-child(n+3):nth-child(-n+6){font-variant-numeric:tabular-nums}
+.filters{display:flex;flex-wrap:wrap;gap:.35rem}.filters button[aria-pressed=false]{background:white;color:var(--blue);border-color:#a8b7cc}
+#summary,#shown{color:var(--muted)}footer{margin-top:1.4rem}
+.training-grid{display:grid;grid-template-columns:minmax(12rem,.32fr) minmax(0,1fr);gap:1rem}
+.steps{padding:0;margin:.6rem 0;list-style-position:inside}.steps li{padding:.45rem;border-bottom:1px solid var(--line);color:var(--muted)}
+.steps li[aria-current=step]{background:var(--pale);color:var(--ink);font-weight:700}.lesson-options{display:grid;gap:.4rem;margin:.8rem 0}
+.lesson-options label{display:flex;gap:.55rem;align-items:baseline;border:1px solid var(--line);padding:.5rem .65rem;border-radius:.3rem;cursor:pointer}
+.lesson-options input{flex-shrink:0}.lesson-feedback{border-left:3px solid var(--blue);padding:.45rem .7rem;background:var(--pale)}.lesson-feedback:empty{display:none}
+.lesson-data{background:#f2f5f9;border:1px solid var(--line);padding:.65rem .8rem;max-width:none}
+@media(max-width:650px){.training-grid{grid-template-columns:1fr}.bar-inner{gap:0 1rem}.topbar button{padding-inline:.55rem}main{padding-top:1rem}}
 </style>
 </head>
-<body><main>
-<div class="tag">Инструмент для интернет-магазина</div>
-<h1>Сверка прайсов и остатков</h1>
-<p>Проверьте прайс поставщика <strong>до обновления каталога</strong>. Сервис покажет, где цена или остаток отличаются и где сначала нужно исправить данные. Он ничего не загружает в магазин и не отправляет ваши файлы на сервер.</p>
-<aside class="guide"><b>Попробуйте на вымышленных данных</b><p>Поставщик прислал новый прайс: товар A-002 закончился у него, но в выгрузке магазина по-прежнему 7 шт. Найдите этот артикул в отчёте. Если магазин продаёт именно из наличия поставщика, заказ может оказаться невыполнимым.</p>
-<button type="button" class="alt" id="demo">Загрузить учебный пример</button>
-<button type="button" class="linklike" id="demo-supplier">Прайс примера CSV</button>
-<button type="button" class="linklike" id="demo-store">Выгрузка примера CSV</button></aside>
-<section><h2>1. Откройте свои данные</h2>
-<p>Чтобы проверить формат, достаточно <strong>одного файла</strong>. Чтобы найти расхождения, добавьте второй.</p>
+<body>
+<header class="topbar"><div class="bar-inner"><span class="brand">Контроль каталога</span>
+<nav aria-label="Разделы"><button type="button" id="nav-work" aria-controls="workspace" aria-pressed="true">Сверка</button><button type="button" id="nav-learn" aria-controls="training" aria-pressed="false">Обучение</button></nav>
+</div></header>
+<main><div id="workspace">
+<header class="page-heading"><h1 id="work-title" tabindex="-1">Сверка прайсов и остатков</h1><p>Один файл для проверки формата. Два файла для сверки.</p></header>
+<section class="surface" id="open-files"><div class="section-head"><h2>Файлы</h2><a href="?sample=1" target="_blank" rel="noopener">Учебные файлы в новой вкладке</a></div>
+<div class="inputs">
+<div class="file-card"><label>Файл поставщика<input id="supplier" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><details><summary>Вставить таблицу поставщика из Excel</summary><label>Таблица поставщика с заголовками<textarea id="paste-supplier" rows="3"></textarea></label><button class="alt" type="button" id="use-supplier">Использовать таблицу поставщика</button></details><div id="state-supplier" class="file-status" role="status"></div></div>
+<div class="file-card"><label>Файл магазина или 1С<input id="store" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><details><summary>Вставить таблицу магазина из Excel</summary><label>Таблица магазина с заголовками<textarea id="paste-store" rows="3"></textarea></label><button class="alt" type="button" id="use-store">Использовать таблицу магазина</button></details><div id="state-store" class="file-status" role="status"></div></div>
+</div>
 <details><summary>Как взять файл из 1С или 1С‑Битрикс</summary>
 <ul><li><b>1С‑Битрикс:</b> Магазин → Настройки → Экспорт данных → Export CSV (new). Включите заголовки и выгрузите артикул, один тип цены и количество. Для товаров с вариантами выгружайте торговые предложения, если цены и остатки ведутся по ним.</li>
 <li><b>1С:</b> сохраните нужную таблицу в Excel, если такой формат доступен. Затем скопируйте из неё строки с заголовками или сохраните рабочий лист как CSV UTF‑8. Лучше взять плоскую таблицу без итогов и группировок. Проверьте, что цена и остаток означают то же, что в файле поставщика.</li></ul></details>
-<div class="inputs">
-<div><label>Файл поставщика<input id="supplier" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><details><summary>Вставить таблицу поставщика из Excel</summary><label>Таблица поставщика с заголовками<textarea id="paste-supplier" rows="3"></textarea></label><button class="alt" type="button" id="use-supplier">Использовать таблицу поставщика</button></details><div id="state-supplier" role="status"></div></div>
-<div><label>Файл магазина или 1С<input id="store" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><details><summary>Вставить таблицу магазина из Excel</summary><label>Таблица магазина с заголовками<textarea id="paste-store" rows="3"></textarea></label><button class="alt" type="button" id="use-store">Использовать таблицу магазина</button></details><div id="state-store" role="status"></div></div>
-</div>
-<p><small>CSV, TSV или текстовая таблица до 5 МБ и 50 000 товарных строк. Excel и MXL напрямую не читаются: откройте файл в исходной программе, затем воспользуйтесь копированием или сохраните CSV.</small></p></section>
-<section id="mapping" hidden><h2>2. Проверьте колонки</h2><p>Сервис предлагает строку заголовков и колонки. Сверьте подсказки с предпросмотром. Выберите один тип цены и сопоставимое количество; внешний код подходит только если он совпадает с артикулом в другом файле.</p>
+<small>CSV, TSV, TXT · до 5 МБ на файл. Таблицы обрабатываются в браузере.</small></section>
+<section class="surface" id="mapping" hidden><h2>Колонки</h2><p class="muted">Укажите артикул, цену и остаток. Сравнивайте один тип цены и одинаковые единицы.</p>
 <div class="inputs" id="panels"></div><button id="compare" type="button" disabled>Сверить два файла</button></section>
 <p id="status" role="status" aria-live="polite"></p>
-<section id="results" hidden><h2 tabindex="-1" id="result-title">3. Разберите расхождения</h2>
+<section class="surface" id="results" hidden><div class="result-head"><h2 tabindex="-1" id="result-title">Расхождения</h2><button type="button" class="alt" id="download" disabled>Скачать полный отчёт CSV</button></div>
 <p id="summary"></p><div id="filters" class="filters" aria-label="Фильтр замечаний"></div>
 <p id="shown" aria-live="polite"></p>
 <div class="table"><table><thead><tr><th>Артикул</th><th>Проблема</th><th>Цена поставщика</th><th>Цена магазина</th><th>Остаток поставщика</th><th>Остаток магазина</th><th>Где проверить и что делать</th></tr></thead><tbody id="rows"></tbody></table></div>
-<button type="button" class="alt" id="download" disabled>Скачать полный отчёт CSV</button>
 <p><small>Это отчёт для проверки, не файл для импорта. После исправления выгрузите свежие данные и повторите сверку.</small></p></section>
-<footer><small>Официальная документация: <a href="https://v8.1c.ru/upload/static/instrukciya-po-ehkspluatacii-v8.pdf#page=233">1С:Предприятие</a>, <a href="https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=42&amp;LESSON_ID=12317">1С-Битрикс</a>, <a href="https://woocommerce.com/document/product-csv-importer-exporter/">WooCommerce</a>, <a href="https://help.shopify.com/en/manual/inventory-and-locations/setup/inventory-csv">Shopify</a>.</small></footer>
+</div>
+<div id="training" hidden>
+<header class="page-heading"><h1 id="learn-title" tabindex="-1">Практика сверки</h1><p>Три задачи на учебных данных. Твои файлы в разделе «Сверка» не изменятся.</p></header>
+<div class="training-grid"><section class="surface"><h2>Задания</h2><ol class="steps" id="lesson-steps"></ol>
+<button type="button" class="linklike" id="lesson-restart">Начать заново</button></section>
+<section class="surface" aria-labelledby="lesson-title"><p class="muted" id="lesson-progress"></p><h2 id="lesson-title" tabindex="-1"></h2>
+<p id="lesson-data" class="lesson-data"></p><form id="lesson-form"><p id="lesson-question"></p><div id="lesson-options" class="lesson-options" role="group" aria-labelledby="lesson-question"></div>
+<button type="submit" id="lesson-check">Проверить ответ</button></form>
+<p id="lesson-feedback" class="lesson-feedback" role="status"></p><button id="lesson-next" type="button" hidden>Дальше</button>
+<div class="lesson-actions" id="lesson-done" hidden><button type="button" id="lesson-work">К своим файлам</button><a class="button-link alt" id="lesson-demo" href="?sample=1" target="_blank" rel="noopener">Открыть учебную сверку в новой вкладке</a></div>
+</section></div>
+<details><summary>Скачать таблицы для упражнения</summary><button type="button" class="linklike" id="demo-supplier">Прайс поставщика CSV</button> · <button type="button" class="linklike" id="demo-store">Выгрузка магазина CSV</button></details>
+</div>
+<footer><small>Справка: <a href="https://v8.1c.ru/upload/static/instrukciya-po-ehkspluatacii-v8.pdf#page=233">1С:Предприятие</a>, <a href="https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=42&amp;LESSON_ID=12317">1С-Битрикс</a>, <a href="https://woocommerce.com/document/product-csv-importer-exporter/">WooCommerce</a>, <a href="https://help.shopify.com/en/manual/inventory-and-locations/setup/inventory-csv">Shopify</a>.</small></footer>
 </main>
 <script id="core">
 'use strict';
@@ -377,15 +422,81 @@ for(const [i,id] of inputNames.entries()){
   });
 }
 el('compare').addEventListener('click',compare);
-el('demo').addEventListener('click',()=>{
-  tokens=tokens.map(n=>n+1);for(const [i,id] of inputNames.entries()){el(id).value='';hint(i);}
+function openSample(){
   sources=samplePair.slice();showSources([[0,2,3],[0,2,3]]);
-  el('mapping').scrollIntoView({block:'nearest'});
-  report('Учебные файлы загружены и колонки выбраны. Нажмите «Сверить два файла».');
-});
+  report('Открыты учебные файлы. Сверьте колонки и нажмите «Сверить два файла».');
+}
 el('demo-supplier').addEventListener('click',()=>saveCSV(samplePair[0].name,'\uFEFF'+samplePair[0].content));
 el('demo-store').addEventListener('click',()=>saveCSV(samplePair[1].name,'\uFEFF'+samplePair[1].content));
 el('download').addEventListener('click',()=>{if(current)saveCSV('расхождения.csv',reportCSV(current.issues));});
 const samplePair=[{"name": "supplier-sample.csv", "content": "Код поставщика;Товар;Договорная цена;Доступно к поставке\nA-001;Фильтр сменный;120,00;8\nA-002;Картридж;250,00;0\nA-003;Уплотнитель;99;2\nD-001;Прокладка;10;3\nD-001;Прокладка;11;2\nQ-001;Переходник;90;нет данных\nA-004;Зажим;25;12\n0005;Насос;1 250,50;3\n"}, {"name": "store-sample.csv", "content": "Артикул магазина,Наименование,Цена в учёте,Остаток по выгрузке\nA-001,Фильтр сменный,110,8\nA-002,Картридж,250,7\nA-003,Уплотнитель,99,2\nD-001,Прокладка,10,3\nQ-001,Переходник,90,3\nZ-001,Клапан,26,11\n0005,Насос,1250.50,3\n"}];
+</script>
+<script id="training-script">
+'use strict';
+const modules=[
+ {title:'Выбрать колонки',data:'В прайсе: «Код поставщика», «Товар», «Договорная цена», «Доступно к поставке». В магазине: «Артикул магазина», «Наименование», «Цена в учёте», «Остаток по выгрузке».',
+ question:'Как связать строки, если обе стороны используют один и тот же артикул?',
+ options:['По названию товара','По коду поставщика и артикулу магазина','По номеру строки'],
+ correct:1, success:'Да. Колонки могут называться по-разному. Главное, чтобы значения обозначали один и тот же товар или вариант.',
+ hint:'Строки могут идти в разном порядке, а названия могут отличаться. Ищи общий идентификатор.'},
+ {title:'Разобрать расхождение',data:'A-002: у поставщика 0, в выгрузке магазина 7. Магазин может продавать со своего склада или заказывать у поставщика.',
+ question:'Что проверить перед изменением наличия?',
+ options:['Сразу поставить в магазине 0','Везде оставить 7','Из какого запаса исполняются заказы'],
+ correct:2, success:'Верно. Если это отдельный склад магазина, ноль у поставщика не обнуляет его. Если продажа идёт из наличия поставщика, нужно проверить доступность.',
+ hint:'У магазина могут оставаться собственные семь единиц. Уточни, какой запас означает каждое число.'},
+ {title:'Найти проблему в файле',data:'У поставщика артикул D-001 встречается дважды: в строках 5 и 6. Цена и остаток различаются.',
+ question:'Что делать с двумя строками?',
+ options:['Уточнить, разные ли это склады или варианты','Взять последнюю строку','Сложить остатки без проверки'],
+ correct:0, success:'Да. Ищи причину дубля в строках 5 и 6. Утилита не выбирает одну строку и не складывает остатки за тебя.',
+ hint:'Без причины повтора нельзя ни выбрать одну строку, ни складывать числа.'}
+];
+let lessonIndex=0, passed=false;
+function setMode(training,focus=true){
+  el('workspace').hidden=training;el('training').hidden=!training;
+  el('nav-work').setAttribute('aria-pressed',String(!training));
+  el('nav-learn').setAttribute('aria-pressed',String(training));
+  if(focus)el(training?'learn-title':'work-title').focus();
+}
+function renderLesson(focus=false){
+  const step=modules[lessonIndex], done=!step;
+  const steps=el('lesson-steps');steps.replaceChildren();
+  modules.forEach((m,i)=>{
+    const node=element('li',(i<lessonIndex?'✓ ':'')+m.title);
+    if(i===lessonIndex)node.setAttribute('aria-current','step');steps.append(node);
+  });
+  el('lesson-progress').textContent=done?'Выполнено: 3 из 3':'Задание '+(lessonIndex+1)+' из '+modules.length;
+  el('lesson-title').textContent=done?'Практика пройдена':step.title;
+  el('lesson-data').textContent=done?'Теперь можно проверить свои данные или пройти всю сверку на учебных файлах.':step.data;
+  el('lesson-form').hidden=done;el('lesson-done').hidden=!done;
+  el('lesson-options').replaceChildren();el('lesson-feedback').textContent='';el('lesson-next').hidden=true;passed=false;
+  el('lesson-check').disabled=false;
+  if(step){
+    el('lesson-question').textContent=step.question;
+    step.options.forEach((text,i)=>{
+      const label=element('label'), input=element('input');input.type='radio';input.name='lesson-answer';input.value=String(i);
+      label.append(input,element('span',text));el('lesson-options').append(label);
+    });
+  }
+  if(focus)el('lesson-title').focus();
+}
+el('nav-work').addEventListener('click',()=>setMode(false));
+el('nav-learn').addEventListener('click',()=>setMode(true));
+el('lesson-work').addEventListener('click',()=>setMode(false));
+el('lesson-restart').addEventListener('click',()=>{lessonIndex=0;renderLesson(true);});
+el('lesson-form').addEventListener('submit',e=>{
+  e.preventDefault();if(passed||lessonIndex>=modules.length)return;
+  const choice=el('lesson-options').querySelector('input:checked');const step=modules[lessonIndex];
+  if(!choice){el('lesson-feedback').textContent='Сначала выбери вариант.';return;}
+  passed=Number(choice.value)===step.correct;
+  el('lesson-feedback').textContent=passed?step.success:'Попробуй ещё раз. '+step.hint;
+  if(passed){
+    for(const input of el('lesson-options').querySelectorAll('input'))input.disabled=true;
+    el('lesson-check').disabled=true;el('lesson-next').hidden=false;el('lesson-next').focus();
+  }
+});
+el('lesson-next').addEventListener('click',()=>{if(passed){lessonIndex++;renderLesson(true);}});
+renderLesson();
+if(new URLSearchParams(location.search).get('sample')==='1')openSample();
+
 </script>
 </body></html>
