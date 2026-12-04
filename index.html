@@ -6,6 +6,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:#18272e;font:16px/1.55 system-ui,sans-serif}main{max-width:70rem;margin:auto;padding:2rem 1rem 4rem}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.1;margin:.25rem 0 1rem}h2{font-size:1.3rem}.tag{color:#2c6355;font-weight:700;letter-spacing:.07em;text-transform:uppercase;font-size:.8rem}p{max-width:72ch}section{margin:1rem 0;padding:1.25rem;background:#fff;border:1px solid #d6e0e2;border-radius:1rem}.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}.inputs label{display:grid;gap:.45rem;font-weight:650}input{width:100%;font:inherit}button{font:inherit;font-weight:650;border:1px solid #27624f;border-radius:.5rem;padding:.45rem .85rem;background:#27624f;color:white;cursor:pointer;margin:.35rem .35rem .35rem 0}button.alt{color:#205240;background:white}button:disabled{opacity:.5;cursor:default}#status{font-weight:600}.error{color:#962b27}.table{overflow:auto}table{width:100%;border-collapse:collapse;min-width:45rem}td,th{text-align:left;padding:.45rem;border-bottom:1px solid #d6e0e2;overflow-wrap:anywhere;max-width:18rem}th{color:#275549}code{background:#e8f0ee;padding:0 .2rem}small{color:#3f545a}
 [hidden]{display:none!important}.guide{padding:1rem 1.25rem;background:#e6f3eb;border:1px solid #c0dcce;border-radius:1rem}.guide p{margin:.5rem 0}.linklike{background:transparent;color:#205240;border-color:transparent;text-decoration:underline}.panel{min-width:0;background:#f4f7f8;border-radius:.65rem;padding:1rem}.panel h3{margin:0}.panel p{overflow-wrap:anywhere}.panel label{margin:.45rem 0}.panel select{width:100%;font:inherit;padding:.25rem}.panel table{min-width:20rem;font-size:.86rem}.panel .table{max-height:12rem}.filters{display:flex;flex-wrap:wrap}.filters button[aria-pressed=false]{background:white;color:#205240}footer a{color:#205240}
+textarea{width:100%;font:inherit}input[type=number]{max-width:9rem}.panel-status{min-height:1.55em}details{margin:.5rem 0}main a{color:#205240}
 </style>
 </head>
 <body><main>
@@ -16,14 +17,18 @@
 <button type="button" class="alt" id="demo">Загрузить учебный пример</button>
 <button type="button" class="linklike" id="demo-supplier">Прайс примера CSV</button>
 <button type="button" class="linklike" id="demo-store">Выгрузка примера CSV</button></aside>
-<section><h2>1. Загрузите два файла</h2>
+<section><h2>1. Откройте свои данные</h2>
+<p>Чтобы проверить формат, достаточно <strong>одного файла</strong>. Чтобы найти расхождения, добавьте второй.</p>
+<details><summary>Как взять файл из 1С или 1С‑Битрикс</summary>
+<ul><li><b>1С‑Битрикс:</b> Магазин → Настройки → Экспорт данных → Export CSV (new). Включите заголовки и выгрузите артикул, один тип цены и количество. Для товаров с вариантами выгружайте торговые предложения, если цены и остатки ведутся по ним.</li>
+<li><b>1С:</b> сохраните нужную таблицу в Excel, если такой формат доступен. Затем скопируйте из неё строки с заголовками или сохраните рабочий лист как CSV UTF‑8. Лучше взять плоскую таблицу без итогов и группировок. Проверьте, что цена и остаток означают то же, что в файле поставщика.</li></ul></details>
 <div class="inputs">
-<label>Файл поставщика<input id="supplier" type="file" accept=".csv,text/csv"><small>Новый прайс или выгрузка наличия от поставщика.</small></label>
-<label>Файл магазина<input id="store" type="file" accept=".csv,text/csv"><small>Текущая выгрузка каталога из магазина или 1С.</small></label>
+<div><label>Файл поставщика<input id="supplier" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><details><summary>Вставить таблицу поставщика из Excel</summary><label>Таблица поставщика с заголовками<textarea id="paste-supplier" rows="3"></textarea></label><button class="alt" type="button" id="use-supplier">Использовать таблицу поставщика</button></details><div id="state-supplier" role="status"></div></div>
+<div><label>Файл магазина или 1С<input id="store" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><details><summary>Вставить таблицу магазина из Excel</summary><label>Таблица магазина с заголовками<textarea id="paste-store" rows="3"></textarea></label><button class="alt" type="button" id="use-store">Использовать таблицу магазина</button></details><div id="state-store" role="status"></div></div>
 </div>
-<p><small>CSV, до 5 МБ и 50 000 товарных строк на файл. Сравнивайте одну валюту, один тип цены, одинаковые единицы и сопоставимые остатки. Закупочная цена и розничная цена, физический остаток и доступное к продаже количество не равнозначны.</small></p></section>
-<section id="mapping" hidden><h2>2. Укажите колонки для сверки</h2><p>Для каждого файла выберите, где находятся артикул, цена и остаток. Один артикул должен обозначать один и тот же товар в обоих файлах.</p>
-<div class="inputs" id="panels"></div><button id="compare" type="button">Сверить файлы</button></section>
+<p><small>CSV, TSV или текстовая таблица до 5 МБ и 50 000 товарных строк. Excel и MXL напрямую не читаются: откройте файл в исходной программе, затем воспользуйтесь копированием или сохраните CSV.</small></p></section>
+<section id="mapping" hidden><h2>2. Проверьте колонки</h2><p>Сервис предлагает строку заголовков и колонки. Сверьте подсказки с предпросмотром. Выберите один тип цены и сопоставимое количество; внешний код подходит только если он совпадает с артикулом в другом файле.</p>
+<div class="inputs" id="panels"></div><button id="compare" type="button" disabled>Сверить два файла</button></section>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="results" hidden><h2 tabindex="-1" id="result-title">3. Разберите расхождения</h2>
 <p id="summary"></p><div id="filters" class="filters" aria-label="Фильтр замечаний"></div>
@@ -31,7 +36,7 @@
 <div class="table"><table><thead><tr><th>Артикул</th><th>Проблема</th><th>Цена поставщика</th><th>Цена магазина</th><th>Остаток поставщика</th><th>Остаток магазина</th><th>Где проверить и что делать</th></tr></thead><tbody id="rows"></tbody></table></div>
 <button type="button" class="alt" id="download" disabled>Скачать полный отчёт CSV</button>
 <p><small>Это отчёт для проверки, не файл для импорта. После исправления выгрузите свежие данные и повторите сверку.</small></p></section>
-<footer><small>Как устроен импорт в рабочих системах: <a href="https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=42&amp;LESSON_ID=12317">1С-Битрикс</a>, <a href="https://woocommerce.com/document/product-csv-importer-exporter/">WooCommerce</a>, <a href="https://help.shopify.com/en/manual/inventory-and-locations/setup/inventory-csv">Shopify</a>.</small></footer>
+<footer><small>Официальная документация: <a href="https://v8.1c.ru/upload/static/instrukciya-po-ehkspluatacii-v8.pdf#page=233">1С:Предприятие</a>, <a href="https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=42&amp;LESSON_ID=12317">1С-Битрикс</a>, <a href="https://woocommerce.com/document/product-csv-importer-exporter/">WooCommerce</a>, <a href="https://help.shopify.com/en/manual/inventory-and-locations/setup/inventory-csv">Shopify</a>.</small></footer>
 </main>
 <script id="core">
 'use strict';
@@ -85,23 +90,77 @@ function firstRecord(s) {
 function decimal(s,{signed=false,precision=2}={}) {
   const v=s.trim().replace(/[\u00A0\u202F]/g,' ');
   const m=/^(-?)([0-9]+|[0-9]{1,3}(?: [0-9]{3})+)(?:[,.]([0-9]+))?$/.exec(v);
-  if(!m||(!signed&&m[1])||(m[3]?.length||0)>precision)return null;
+  if(!m||(!signed&&m[1])||(m[3]||'').replace(/0+$/,'').length>precision)return null;
   const whole=m[2].replace(/ /g,'').replace(/^0+(?=\d)/,'');
   const frac=(m[3]||'').replace(/0+$/,'');
   return (m[1]&&(whole!=='0'||frac)?'-':'')+whole+(frac?'.'+frac:'');
 }
+const COMPAT_NAMES=[
+  /^(?:код товара|код поставщика|артикул товара|артикул магазина|артикул поставщика|номенклатура[.: ]+артикул|ie_xml_id|xml_id|внешний код)$/i,
+  /^(?:цена в уч[её]те|договорная цена|розничная цена|закупочная цена|базовая цена|cv_price_\d+|b_catalog_price\.price)$/i,
+  /^(?:остаток по выгрузке|доступно к поставке|остаток на складе|конечный остаток|остаток на конец|cp_quantity|b_catalog_product\.quantity)$/i
+];
+function inferColumns(header) {
+  return HEADERS.map(([, ...aliases],i)=>{
+    const matches=header.flatMap((v,k)=>{
+      const name=v.trim().toLowerCase();
+      return aliases.includes(name)||COMPAT_NAMES[i].test(name)?[k]:[];
+    });
+    return matches.length===1?matches[0]:-1;
+  });
+}
+function inspectHeader(input){
+  let best=null, fallback=null;
+  const lines=input.replace(/^\uFEFF/,'').split(/\r\n|\r|\n/,26).slice(0,25);
+  for(const [j,line] of lines.entries()) for(const sep of [';',',','\t']){
+    try{
+      const header=splitCSV(line,sep)[0]?.cells;
+      if(!header||header.length<3)continue;
+      const cols=inferColumns(header), score=cols.filter(v=>v>=0).length;
+      const item={sep,headerLine:j+1,cols,score};
+      if(!fallback)fallback=item;
+      if(score>0&&(!best||score>best.score))best=item;
+      if(score===3)return item;
+    }catch(_){}
+  }
+  return best||fallback||{sep:';',headerLine:1,cols:[-1,-1,-1],score:0};
+}
+function fromHeader(input,headerLine=1){
+  if(!Number.isInteger(headerLine)||headerLine<1||headerLine>1000)throw Error('Укажите номер строки заголовков от 1 до 1000.');
+  if(headerLine===1)return input;
+  const re=/\r\n|\r|\n/g;
+  for(let i=1;i<headerLine;i++)if(!re.exec(input))throw Error('Этой строки нет в файле.');
+  return input.slice(re.lastIndex);
+}
+function decodeText(bytes){
+  const u=new Uint8Array(bytes);
+  if(u[0]===0xff&&u[1]===0xfe)return new TextDecoder('utf-16le',{fatal:true}).decode(bytes);
+  if(u[0]===0xfe&&u[1]===0xff)return new TextDecoder('utf-16be',{fatal:true}).decode(bytes);
+  if(u[0]===0x50&&u[1]===0x4b||u.some(b=>b===0))throw Error('Ожидается текстовый CSV или TSV. Для Excel откройте книгу и скопируйте таблицу или сохраните CSV UTF-8.');
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+  catch{return new TextDecoder('windows-1251').decode(bytes);}
+}
+function auditSource(input,label,options){
+  const data=parseSource(input,label,options);
+  const duplicates=[...data.records].filter(([,rows])=>rows.length>1).map(([sku,rows])=>[sku,'Дубликат артикула','','','','',label+': строки '+rows.map(row=>row.line).join(', ')]);
+  return {total:data.total,invalid:data.issues.length,duplicates:duplicates.length,issues:[...data.issues,...duplicates]};
+}
 function parseSource(input,label,selection) {
   try {
-    const {sep,cols}=selection||findHeader(input);
+    const {sep,cols,headerLine=1}=selection||findHeader(input);
+    input=fromHeader(input,headerLine);
     if(![';',',','\t'].includes(sep))throw Error('Выберите разделитель CSV.');
     const header=splitCSV(firstRecord(input),sep)[0]?.cells||[];
     if(!Array.isArray(cols)||cols.length!==3||new Set(cols).size!==3||cols.some(i=>!Number.isInteger(i)||i<0||i>=header.length)){
       throw Error('Выберите три разные колонки: артикул, цена и остаток.');
     }
     const all=splitCSV(input,sep);
+    if(!all.length||selection&&all[0].line!==1)throw Error('В выбранной строке нет заголовков.');
     const headerSize=all.shift().cells.length;
+    if(!all.length)throw Error('Под заголовками нет товарных строк.');
     const records=new Map(), issues=[];
-    for(const {cells,line} of all){
+    for(const {cells,line:localLine} of all){
+      const line=localLine+headerLine-1;
       const sku=(cells[cols[0]]||'').trim();
       const p=(cells[cols[1]]||'').trim(), q=(cells[cols[2]]||'').trim();
       const data={line, malformed:cells.length!==headerSize,price:decimal(p),stock:decimal(q,{signed:true,precision:3})};
@@ -176,7 +235,7 @@ const actions={
  'Нет артикула':'Добавьте идентификатор в исходный файл.',
  'Структура строки':'Исправьте разделители или кавычки в исходном CSV.'
 };
-let sources=[null,null], panels=[], current=null, seq=0, filterIndex=0;
+let sources=[null,null], panels=[], current=null, tokens=[0,0], filterIndex=0;
 function element(tag,value=''){const node=document.createElement(tag);node.textContent=value;return node;}
 function saveCSV(name,content){
   const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
@@ -185,62 +244,86 @@ function saveCSV(name,content){
 }
 function report(text='',error=false){el('status').className=error?'error':'';el('status').textContent=text;}
 function clearResult(){current=null;el('results').hidden=true;el('download').disabled=true;el('rows').replaceChildren();}
-function detect(input){
-  try{return findHeader(input).sep;}catch(_){}
-  let result=';', widest=1;
-  for(const [sep] of separators){
-    try{const size=splitCSV(firstRecord(input),sep)[0]?.cells.length||0;
-      if(size>widest){result=sep;widest=size;}}
-    catch(_){}
-  }
-  return result;
-}
 function addOption(select,value,label){const option=element('option',label);option.value=value;select.append(option);}
 function appendRow(body,values,tag='td'){
   const tr=element('tr');for(const v of values)tr.append(element(tag,v));body.append(tr);
 }
 function panel(source,i){
   const root=element('div');root.className='panel';
-  const sep=element('select');for(const [v,t] of separators)addOption(sep,v,t);
-  sep.value=detect(source.content);
+  const guessed=inspectHeader(source.content);
+  const sep=element('select');for(const [v,t] of separators)addOption(sep,v,t);sep.value=guessed.sep;
   const wrapped=element('label','Разделитель');wrapped.append(sep);
-  root.append(element('h3',roles[i]),element('p',source.name),wrapped);
+  const headerLabel=element('label','Строка заголовков'), number=element('input');
+  number.type='number';number.min='1';number.max='1000';number.value=String(guessed.headerLine);headerLabel.append(number);
+  root.append(element('h3',roles[i]),element('p',source.name),wrapped,headerLabel);
   const selects=fields.map(field=>{
     const label=element('label',field), select=element('select');label.append(select);root.append(label);
     select.setAttribute('aria-label',roles[i]+': '+field);
-    select.addEventListener('change',()=>{clearResult();report();});return select;});
+    select.addEventListener('change',()=>{clearResult();report();audit();});return select;});
   sep.setAttribute('aria-label',roles[i]+': разделитель');
-  const details=element('details'), preview=element('div');preview.className='table';
-  details.append(element('summary','Предпросмотр: первые 3 строки'),preview);root.append(details);
+  number.setAttribute('aria-label',roles[i]+': строка заголовков');
+  const details=element('details'), preview=element('div');preview.className='table';details.open=true;
+  const state=element('p');state.className='panel-status';state.setAttribute('role','status');
+  const diagnostics=element('div');
+  details.append(element('summary','Предпросмотр: первые 3 строки'),preview);root.append(state,details,diagnostics);
+  const p={sep,number,selects,audit,valid:false};
+  function audit(){
+    p.valid=false;state.className='panel-status';diagnostics.replaceChildren();
+    try{
+      const opts=selection(p);
+      if(opts.cols.some(x=>x<0)) throw Error('Выберите артикул, цену и остаток. Если вариантов цены несколько, выберите нужный тип.');
+      const r=auditSource(source.content,roles[i],opts);
+      const note=r.invalid&&r.issues[0]?.[6]?' Первое замечание: '+r.issues[0][6]+'.':'';
+      state.textContent='Строк: '+r.total+'. Замечаний по формату: '+r.invalid+'. Повторяющихся артикулов: '+r.duplicates+'.'+note;
+      if(r.issues.length){
+        const list=element('details'), ul=element('ul');
+        for(const row of r.issues.slice(0,20))ul.append(element('li',[row[0],row[1],row[6]].filter(Boolean).join(' · ')));
+        const button=element('button','Скачать замечания по этому файлу');button.type='button';button.className='alt';
+        button.addEventListener('click',()=>saveCSV('проверка-'+(i===0?'поставщик':'магазин')+'.csv',reportCSV(r.issues)));
+        list.append(element('summary','Замечания по этому файлу (первые '+Math.min(20,r.issues.length)+')'),ul,button);diagnostics.append(list);
+      }
+      p.valid=true;
+    }catch(e){state.classList.add('error');state.textContent=e.message;}
+    enableCompare();
+  }
   function refresh(){
-    clearResult();report();preview.replaceChildren();
+    clearResult();report();preview.replaceChildren();diagnostics.replaceChildren();
     selects.forEach(s=>{s.replaceChildren();addOption(s,'','Выберите колонку');});
     try{
-      const data=splitCSV(source.content,sep.value), head=data[0]?.cells;
-      if(!head||head.length<3)throw Error('В заголовке меньше трёх колонок. Проверьте разделитель.');
+      const data=splitCSV(fromHeader(source.content,Number(number.value)),sep.value), head=data[0]?.cells;
+      if(!head||head.length<3)throw Error('В заголовке меньше трёх колонок. Проверьте разделитель и номер строки.');
+      const suggested=inferColumns(head);
       for(const [j,s] of selects.entries()){
         head.forEach((v,k)=>addOption(s,String(k),(v.trim()||'Без названия')+' (столбец '+(k+1)+')'));
-        const hits=head.flatMap((v,k)=>HEADERS[j].slice(1).includes(v.trim().toLowerCase())?[k]:[]);
-        if(hits.length===1)s.value=String(hits[0]);
+        if(suggested[j]>=0)s.value=String(suggested[j]);
       }
       const table=element('table'), thead=element('thead'), tbody=element('tbody');
       appendRow(thead,head.slice(0,12),'th');
       data.slice(1,4).forEach(({cells})=>appendRow(tbody,head.slice(0,12).map((_,j)=>cells[j]??'')));
       table.append(thead,tbody);preview.append(table);
       if(head.length>12)preview.append(element('p','Первые 12 колонок; в списках доступны все.'));
-    }catch(e){preview.append(element('p',e.message));report(roles[i]+': '+e.message,true);}
+      audit();
+    }catch(e){state.className='panel-status error';state.textContent=e.message;p.valid=false;enableCompare();}
   }
-  sep.addEventListener('change',refresh);el('panels').append(root);refresh();
-  return {sep,selects};
+  sep.addEventListener('change',refresh);number.addEventListener('change',refresh);
+  el('panels').append(root);refresh();return p;
 }
-function loadPair(defaults){
-  clearResult();report();el('panels').replaceChildren();
-  el('mapping').hidden=!sources.every(Boolean);
-  if(el('mapping').hidden)return;
-  panels=sources.map(panel);
-  if(defaults)panels.forEach((p,i)=>p.selects.forEach((s,j)=>{s.value=String(defaults[i][j]);}));
+function enableCompare(){el('compare').disabled=!(panels[0]?.valid&&panels[1]?.valid);}
+function showSources(defaults,changed=null){
+  clearResult();report();el('mapping').hidden=!sources.some(Boolean);
+  if(changed===null){el('panels').replaceChildren();panels=[];}
+  const indexes=changed===null?[0,1]:[changed];
+  for(const i of indexes){
+    panels[i]?.root?.remove();panels[i]=null;
+    if(sources[i]){
+      const p=panel(sources[i],i);p.root=el('panels').lastElementChild;panels[i]=p;
+      if(i===0)el('panels').prepend(p.root);
+    }
+  }
+  if(defaults)panels.forEach((p,i)=>{p.selects.forEach((s,j)=>{s.value=String(defaults[i][j]);});p.audit();});
+  enableCompare();
 }
-function selection(p){return {sep:p.sep.value,cols:p.selects.map(s=>s.value===''?-1:Number(s.value))};}
+function selection(p){return {sep:p.sep.value,headerLine:Number(p.number.value),cols:p.selects.map(s=>s.value===''?-1:Number(s.value))};}
 function render(){
   const {issues}=current;
   const filtered=issues.filter(x=>groupTypes[filterIndex][1](x[1]));
@@ -265,31 +348,40 @@ function compare(){
     filterIndex=0;render();el('results').hidden=false;el('download').disabled=false;el('result-title').focus();
   }catch(e){report(e.message,true);}
 }
+const MAX_BYTES=5*1024*1024;
+const inputNames=['supplier','store'];
+function hint(i,msg='',error=false){
+  const state=el('state-'+inputNames[i]);state.className=error?'error':'';state.textContent=msg;
+}
 async function readFile(file){
-  if(file.size>5*1024*1024)throw Error('Файл превышает лимит 5 МБ.');
-  const bytes=await file.arrayBuffer();
-  if(new Uint8Array(bytes).some(b=>b===0))throw Error('Ожидается текстовый CSV в UTF-8 или Windows-1251.');
-  try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
-  catch{return new TextDecoder('windows-1251').decode(bytes);}
+  if(/\.(xlsx?|mxl|xlsm|ods)$/i.test(file.name))throw Error('Этот формат не читается напрямую. Откройте файл в 1С или Excel, скопируйте таблицу с заголовками и вставьте её ниже либо сохраните лист в CSV UTF‑8.');
+  if(file.size>MAX_BYTES)throw Error('Файл больше 5 МБ. Выгрузите только нужные колонки или разбейте каталог.');
+  return decodeText(await file.arrayBuffer());
 }
-async function loadFiles(){
-  const run=++seq;clearResult();el('mapping').hidden=true;report();
-  const files=['supplier','store'].map(id=>el(id).files[0]);
-  if(!files.every(Boolean)){report('Выберите оба файла, чтобы перейти к выбору колонок.');return;}
-  report('Читаю файлы…');
-  try{
-    const pair=await Promise.all(files.map(async (file,i)=>{
-      try{return {name:file.name,content:await readFile(file)};}catch(e){throw Error(roles[i]+': '+e.message);}
-    }));
-    if(run===seq){sources=pair;loadPair();}
-  }catch(e){if(run===seq)report(e.message,true);}
+for(const [i,id] of inputNames.entries()){
+  el(id).addEventListener('change',async()=>{
+    const run=++tokens[i], file=el(id).files[0];
+    sources[i]=null;showSources(null,i);hint(i,file?'Читаю файл…':'');
+    if(!file)return;
+    try{
+      const content=await readFile(file);
+      if(run===tokens[i]){sources[i]={name:file.name,content};showSources(null,i);hint(i,'Файл открыт. Проверьте колонки в шаге 2.');}
+    }catch(e){if(run===tokens[i])hint(i,e.message,true);}
+  });
+  el('use-'+id).addEventListener('click',()=>{
+    const content=el('paste-'+id).value;
+    if(!content.trim()){hint(i,'Скопируйте таблицу вместе с заголовками.',true);return;}
+    if(new Blob([content]).size>MAX_BYTES){hint(i,'Таблица больше 5 МБ. Скопируйте меньше строк или колонок.',true);return;}
+    ++tokens[i];el(id).value='';sources[i]={name:'Вставленная таблица',content};
+    showSources(null,i);hint(i,'Таблица открыта. Проверьте колонки в шаге 2.');
+  });
 }
-for(const id of ['supplier','store'])el(id).addEventListener('change',loadFiles);
 el('compare').addEventListener('click',compare);
 el('demo').addEventListener('click',()=>{
-  ++seq;el('supplier').value='';el('store').value='';sources=samplePair;loadPair([[0,2,3],[0,2,3]]);
+  tokens=tokens.map(n=>n+1);for(const [i,id] of inputNames.entries()){el(id).value='';hint(i);}
+  sources=samplePair.slice();showSources([[0,2,3],[0,2,3]]);
   el('mapping').scrollIntoView({block:'nearest'});
-  report('Учебные файлы загружены и колонки выбраны. Нажмите «Сверить файлы».');
+  report('Учебные файлы загружены и колонки выбраны. Нажмите «Сверить два файла».');
 });
 el('demo-supplier').addEventListener('click',()=>saveCSV(samplePair[0].name,'\uFEFF'+samplePair[0].content));
 el('demo-store').addEventListener('click',()=>saveCSV(samplePair[1].name,'\uFEFF'+samplePair[1].content));

@@ -24,3 +24,28 @@ test('the samples downloaded from the UI are the same inputs as the repo files',
  const embedded=JSON.parse(html.match(/const samplePair=(.*);\n<\/script>/)[1]);
  for(const item of embedded)assert.equal(item.content,read(item.name));
 });
+
+const {inspectHeader,auditSource,decodeText}=vm.runInNewContext(html.match(/<script id="core">([\s\S]*?)<\/script>/)[1]+'\n;({inspectHeader,auditSource,decodeText})',{TextDecoder,Uint8Array});
+const testBitrix=read('bitrix-sample.csv');
+const test1c=read('1c-sample.tsv');
+test('recognizes technical Bitrix headers and 1C report title lines without losing source row numbers',()=>{
+ const mapping={supplier:inspectHeader(testBitrix),store:inspectHeader(test1c)};
+ assert.equal(mapping.supplier.sep,';'); assert.equal(mapping.store.sep,'\t'); assert.equal(mapping.store.headerLine,4);
+ const r=reconcile(testBitrix,test1c,mapping);
+ assert.equal(r.same,2); assert.equal(r.issues.length,1);
+ assert.deepEqual(Array.from(r.issues[0]),['0008','Остаток','249','249','0','3','Поставщик: строка 3; магазин: строка 6']);
+});
+test('does not silently select between two Bitrix price types',()=>{
+ const source=testBitrix.replace('CV_PRICE_1;', 'CV_PRICE_1;CV_PRICE_2;');
+ assert.equal(inspectHeader(source).cols[1],-1);
+});
+test('single-file diagnostics count bad data and duplicates, not empty codes as stock zero',()=>{
+ const input='Артикул;Цена;Количество\r\n1;10;0\r\n1;10;2\r\n2;12;\r\n;14;2';
+ const audit=auditSource(input,'Источник',inspectHeader(input));
+ assert.equal(audit.total,4); assert.equal(audit.invalid,2); assert.equal(audit.duplicates,1);
+});
+test('UTF-16 with BOM and Windows-1251 can be read; XLSX is rejected with instructions',()=>{
+ assert.equal(decodeText(Buffer.from('\uFEFF'+test1c,'utf16le')),test1c);
+ assert.equal(decodeText(Uint8Array.from([0xc0,0xf0,0xf2,0xe8,0xea,0xf3,0xeb,0x3b])),'Артикул;');
+ assert.throws(()=>decodeText(Uint8Array.from([0x50,0x4b,0x03,0x04])),/CSV UTF-8/);
+});
