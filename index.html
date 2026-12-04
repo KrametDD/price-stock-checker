@@ -9,14 +9,12 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 a{color:var(--blue)}main,.bar-inner{width:min(100% - 2rem,75rem);margin-inline:auto}
 .topbar{background:#152438;color:white}.bar-inner{display:flex;align-items:center;gap:clamp(1rem,3vw,2.5rem);min-height:3.5rem;flex-wrap:wrap}
-.brand{font-size:.92rem;font-weight:700;letter-spacing:.025em;white-space:nowrap}.topbar nav{display:flex;gap:.2rem;align-self:stretch}
-.topbar button{margin:0;border:0;border-radius:0;background:none;color:#d9e3f2;min-height:3.5rem;border-bottom:3px solid transparent;padding:.35rem .85rem}
-.topbar button[aria-pressed=true]{color:white;border-color:#85b3ff;background:#213750}
+.brand{font-size:.92rem;font-weight:700;letter-spacing:.025em;white-space:nowrap}
 main{padding:1.55rem 0 3rem}.page-heading{margin-bottom:1.2rem}.page-heading p{margin:.35rem 0 0;color:var(--muted)}
 h1{font-size:clamp(1.65rem,4vw,2.35rem);line-height:1.14;margin:0;font-weight:750;letter-spacing:-.025em}h2{font-size:1.15rem;margin:0}h3{font-size:1rem;margin:0}
 p{margin:.6rem 0;max-width:76ch}small,.muted{color:var(--muted)}small{font-size:.86rem}
 section.surface{margin:0 0 1rem;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:clamp(.85rem,2.6vw,1.4rem)}
-.section-head,.result-head,.lesson-actions{display:flex;align-items:center;justify-content:space-between;gap:.55rem 1rem;flex-wrap:wrap}
+.section-head,.result-head{display:flex;align-items:center;justify-content:space-between;gap:.55rem 1rem;flex-wrap:wrap}
 .inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.9rem;margin:.75rem 0}
 .file-card,.panel{min-width:0;background:#f8fafc;border:1px solid var(--line);border-radius:.35rem;padding:.9rem}
 .file-card>label{font-weight:700;display:block}.file-card input{display:block;width:100%;margin:.65rem 0}
@@ -36,26 +34,26 @@ th{background:#edf1f6;color:#253a57;font-size:.86rem}tbody tr:nth-child(even){ba
 .panel table{min-width:19rem;font-size:.86rem}#rows td:nth-child(n+3):nth-child(-n+6){font-variant-numeric:tabular-nums}
 .filters{display:flex;flex-wrap:wrap;gap:.35rem}.filters button[aria-pressed=false]{background:white;color:var(--blue);border-color:#a8b7cc}
 #summary,#shown{color:var(--muted)}footer{margin-top:1.4rem}
-.training-grid{display:grid;grid-template-columns:minmax(12rem,.32fr) minmax(0,1fr);gap:1rem}
-.steps{padding:0;margin:.6rem 0;list-style-position:inside}.steps li{padding:.45rem;border-bottom:1px solid var(--line);color:var(--muted)}
-.steps li[aria-current=step]{background:var(--pale);color:var(--ink);font-weight:700}.lesson-options{display:grid;gap:.4rem;margin:.8rem 0}
-.lesson-options label{display:flex;gap:.55rem;align-items:baseline;border:1px solid var(--line);padding:.5rem .65rem;border-radius:.3rem;cursor:pointer}
-.lesson-options input{flex-shrink:0}.lesson-feedback{border-left:3px solid var(--blue);padding:.45rem .7rem;background:var(--pale)}.lesson-feedback:empty{display:none}
-.lesson-data{background:#f2f5f9;border:1px solid var(--line);padding:.65rem .8rem;max-width:none}
-@media(max-width:650px){.training-grid{grid-template-columns:1fr}.bar-inner{gap:0 1rem}.topbar button{padding-inline:.55rem}main{padding-top:1rem}}
+ .paste-row{display:flex;align-items:end;gap:.55rem 1rem;flex-wrap:wrap}.paste-row label{flex:1;min-width:min(100%,14rem)}.paste-row select{display:block}
+@media(max-width:650px){main{padding-top:1rem}}
 </style>
 </head>
 <body>
 <header class="topbar"><div class="bar-inner"><span class="brand">Контроль каталога</span>
-<nav aria-label="Разделы"><button type="button" id="nav-work" aria-controls="workspace" aria-pressed="true">Сверка</button><button type="button" id="nav-learn" aria-controls="training" aria-pressed="false">Обучение</button></nav>
+
 </div></header>
 <main><div id="workspace">
 <header class="page-heading"><h1 id="work-title" tabindex="-1">Сверка прайсов и остатков</h1><p>Один файл для проверки формата. Два файла для сверки.</p></header>
-<section class="surface" id="open-files"><div class="section-head"><h2>Файлы</h2><a href="?sample=1" target="_blank" rel="noopener">Учебные файлы в новой вкладке</a></div>
+<section class="surface" id="open-files"><div class="section-head"><h2>Файлы</h2><a href="?sample=1" target="_blank" rel="noopener">Открыть пример</a></div>
 <div class="inputs">
-<div class="file-card"><label>Файл поставщика<input id="supplier" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><details><summary>Вставить таблицу поставщика из Excel</summary><label>Таблица поставщика с заголовками<textarea id="paste-supplier" rows="3"></textarea></label><button class="alt" type="button" id="use-supplier">Использовать таблицу поставщика</button></details><div id="state-supplier" class="file-status" role="status"></div></div>
-<div class="file-card"><label>Файл магазина или 1С<input id="store" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><details><summary>Вставить таблицу магазина из Excel</summary><label>Таблица магазина с заголовками<textarea id="paste-store" rows="3"></textarea></label><button class="alt" type="button" id="use-store">Использовать таблицу магазина</button></details><div id="state-store" class="file-status" role="status"></div></div>
+<div class="file-card"><label>Файл поставщика<input id="supplier" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><div id="state-supplier" class="file-status" role="status"></div></div>
+<div class="file-card"><label>Файл магазина или 1С<input id="store" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.mxl,text/csv,text/plain"></label><div id="state-store" class="file-status" role="status"></div></div>
 </div>
+<details id="paste-tools"><summary>Вставить из Excel вместо загрузки</summary>
+<div class="paste-row"><label>Куда добавить таблицу <select id="paste-target"><option value="0">Прайс поставщика</option><option value="1">Файл магазина или 1С</option></select></label></div>
+<label>Скопируйте ячейки вместе с заголовками<textarea id="paste-data" rows="3"></textarea></label>
+<button class="alt" type="button" id="paste-use">Добавить таблицу</button>
+<p id="paste-status" role="status"></p></details>
 <details><summary>Как взять файл из 1С или 1С‑Битрикс</summary>
 <ul><li><b>1С‑Битрикс:</b> Магазин → Настройки → Экспорт данных → Export CSV (new). Включите заголовки и выгрузите артикул, один тип цены и количество. Для товаров с вариантами выгружайте торговые предложения, если цены и остатки ведутся по ним.</li>
 <li><b>1С:</b> сохраните нужную таблицу в Excel, если такой формат доступен. Затем скопируйте из неё строки с заголовками или сохраните рабочий лист как CSV UTF‑8. Лучше взять плоскую таблицу без итогов и группировок. Проверьте, что цена и остаток означают то же, что в файле поставщика.</li></ul></details>
@@ -68,18 +66,6 @@ th{background:#edf1f6;color:#253a57;font-size:.86rem}tbody tr:nth-child(even){ba
 <p id="shown" aria-live="polite"></p>
 <div class="table"><table><thead><tr><th>Артикул</th><th>Проблема</th><th>Цена поставщика</th><th>Цена магазина</th><th>Остаток поставщика</th><th>Остаток магазина</th><th>Где проверить и что делать</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p><small>Это отчёт для проверки, не файл для импорта. После исправления выгрузите свежие данные и повторите сверку.</small></p></section>
-</div>
-<div id="training" hidden>
-<header class="page-heading"><h1 id="learn-title" tabindex="-1">Практика сверки</h1><p>Три задачи на учебных данных. Твои файлы в разделе «Сверка» не изменятся.</p></header>
-<div class="training-grid"><section class="surface"><h2>Задания</h2><ol class="steps" id="lesson-steps"></ol>
-<button type="button" class="linklike" id="lesson-restart">Начать заново</button></section>
-<section class="surface" aria-labelledby="lesson-title"><p class="muted" id="lesson-progress"></p><h2 id="lesson-title" tabindex="-1"></h2>
-<p id="lesson-data" class="lesson-data"></p><form id="lesson-form"><p id="lesson-question"></p><div id="lesson-options" class="lesson-options" role="group" aria-labelledby="lesson-question"></div>
-<button type="submit" id="lesson-check">Проверить ответ</button></form>
-<p id="lesson-feedback" class="lesson-feedback" role="status"></p><button id="lesson-next" type="button" hidden>Дальше</button>
-<div class="lesson-actions" id="lesson-done" hidden><button type="button" id="lesson-work">К своим файлам</button><a class="button-link alt" id="lesson-demo" href="?sample=1" target="_blank" rel="noopener">Открыть учебную сверку в новой вкладке</a></div>
-</section></div>
-<details><summary>Скачать таблицы для упражнения</summary><button type="button" class="linklike" id="demo-supplier">Прайс поставщика CSV</button> · <button type="button" class="linklike" id="demo-store">Выгрузка магазина CSV</button></details>
 </div>
 <footer><small>Справка: <a href="https://v8.1c.ru/upload/static/instrukciya-po-ehkspluatacii-v8.pdf#page=233">1С:Предприятие</a>, <a href="https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=42&amp;LESSON_ID=12317">1С-Битрикс</a>, <a href="https://woocommerce.com/document/product-csv-importer-exporter/">WooCommerce</a>, <a href="https://help.shopify.com/en/manual/inventory-and-locations/setup/inventory-csv">Shopify</a>.</small></footer>
 </main>
@@ -410,93 +396,29 @@ for(const [i,id] of inputNames.entries()){
     if(!file)return;
     try{
       const content=await readFile(file);
-      if(run===tokens[i]){sources[i]={name:file.name,content};showSources(null,i);hint(i,'Файл открыт. Проверьте колонки в шаге 2.');}
+      if(run===tokens[i]){sources[i]={name:file.name,content};showSources(null,i);hint(i,'Файл открыт. Проверьте раздел «Колонки».');}
     }catch(e){if(run===tokens[i])hint(i,e.message,true);}
   });
-  el('use-'+id).addEventListener('click',()=>{
-    const content=el('paste-'+id).value;
-    if(!content.trim()){hint(i,'Скопируйте таблицу вместе с заголовками.',true);return;}
-    if(new Blob([content]).size>MAX_BYTES){hint(i,'Таблица больше 5 МБ. Скопируйте меньше строк или колонок.',true);return;}
-    ++tokens[i];el(id).value='';sources[i]={name:'Вставленная таблица',content};
-    showSources(null,i);hint(i,'Таблица открыта. Проверьте колонки в шаге 2.');
-  });
 }
+el('paste-use').addEventListener('click',()=>{
+  const content=el('paste-data').value,i=Number(el('paste-target').value),id=inputNames[i];
+  const note=el('paste-status');note.className='error';
+  if(!content.trim()){note.textContent='Скопируйте таблицу вместе с заголовками.';return;}
+  if(new Blob([content]).size>MAX_BYTES){note.textContent='Таблица больше 5 МБ. Скопируйте меньше строк или колонок.';return;}
+  ++tokens[i];el(id).value='';sources[i]={name:'Вставленная таблица',content};
+  showSources(null,i);hint(i,'Таблица добавлена. Проверьте раздел «Колонки».');
+  el('paste-data').value='';note.textContent='';el('paste-tools').open=false;
+  el('mapping').scrollIntoView({block:'nearest'});
+});
 el('compare').addEventListener('click',compare);
 function openSample(){
   sources=samplePair.slice();showSources([[0,2,3],[0,2,3]]);
   report('Открыты учебные файлы. Сверьте колонки и нажмите «Сверить два файла».');
 }
-el('demo-supplier').addEventListener('click',()=>saveCSV(samplePair[0].name,'\uFEFF'+samplePair[0].content));
-el('demo-store').addEventListener('click',()=>saveCSV(samplePair[1].name,'\uFEFF'+samplePair[1].content));
 el('download').addEventListener('click',()=>{if(current)saveCSV('расхождения.csv',reportCSV(current.issues));});
 const samplePair=[{"name": "supplier-sample.csv", "content": "Код поставщика;Товар;Договорная цена;Доступно к поставке\nA-001;Фильтр сменный;120,00;8\nA-002;Картридж;250,00;0\nA-003;Уплотнитель;99;2\nD-001;Прокладка;10;3\nD-001;Прокладка;11;2\nQ-001;Переходник;90;нет данных\nA-004;Зажим;25;12\n0005;Насос;1 250,50;3\n"}, {"name": "store-sample.csv", "content": "Артикул магазина,Наименование,Цена в учёте,Остаток по выгрузке\nA-001,Фильтр сменный,110,8\nA-002,Картридж,250,7\nA-003,Уплотнитель,99,2\nD-001,Прокладка,10,3\nQ-001,Переходник,90,3\nZ-001,Клапан,26,11\n0005,Насос,1250.50,3\n"}];
 </script>
-<script id="training-script">
-'use strict';
-const modules=[
- {title:'Выбрать колонки',data:'В прайсе: «Код поставщика», «Товар», «Договорная цена», «Доступно к поставке». В магазине: «Артикул магазина», «Наименование», «Цена в учёте», «Остаток по выгрузке».',
- question:'Как связать строки, если обе стороны используют один и тот же артикул?',
- options:['По названию товара','По коду поставщика и артикулу магазина','По номеру строки'],
- correct:1, success:'Да. Колонки могут называться по-разному. Главное, чтобы значения обозначали один и тот же товар или вариант.',
- hint:'Строки могут идти в разном порядке, а названия могут отличаться. Ищи общий идентификатор.'},
- {title:'Разобрать расхождение',data:'A-002: у поставщика 0, в выгрузке магазина 7. Магазин может продавать со своего склада или заказывать у поставщика.',
- question:'Что проверить перед изменением наличия?',
- options:['Сразу поставить в магазине 0','Везде оставить 7','Из какого запаса исполняются заказы'],
- correct:2, success:'Верно. Если это отдельный склад магазина, ноль у поставщика не обнуляет его. Если продажа идёт из наличия поставщика, нужно проверить доступность.',
- hint:'У магазина могут оставаться собственные семь единиц. Уточни, какой запас означает каждое число.'},
- {title:'Найти проблему в файле',data:'У поставщика артикул D-001 встречается дважды: в строках 5 и 6. Цена и остаток различаются.',
- question:'Что делать с двумя строками?',
- options:['Уточнить, разные ли это склады или варианты','Взять последнюю строку','Сложить остатки без проверки'],
- correct:0, success:'Да. Ищи причину дубля в строках 5 и 6. Утилита не выбирает одну строку и не складывает остатки за тебя.',
- hint:'Без причины повтора нельзя ни выбрать одну строку, ни складывать числа.'}
-];
-let lessonIndex=0, passed=false;
-function setMode(training,focus=true){
-  el('workspace').hidden=training;el('training').hidden=!training;
-  el('nav-work').setAttribute('aria-pressed',String(!training));
-  el('nav-learn').setAttribute('aria-pressed',String(training));
-  if(focus)el(training?'learn-title':'work-title').focus();
-}
-function renderLesson(focus=false){
-  const step=modules[lessonIndex], done=!step;
-  const steps=el('lesson-steps');steps.replaceChildren();
-  modules.forEach((m,i)=>{
-    const node=element('li',(i<lessonIndex?'✓ ':'')+m.title);
-    if(i===lessonIndex)node.setAttribute('aria-current','step');steps.append(node);
-  });
-  el('lesson-progress').textContent=done?'Выполнено: 3 из 3':'Задание '+(lessonIndex+1)+' из '+modules.length;
-  el('lesson-title').textContent=done?'Практика пройдена':step.title;
-  el('lesson-data').textContent=done?'Теперь можно проверить свои данные или пройти всю сверку на учебных файлах.':step.data;
-  el('lesson-form').hidden=done;el('lesson-done').hidden=!done;
-  el('lesson-options').replaceChildren();el('lesson-feedback').textContent='';el('lesson-next').hidden=true;passed=false;
-  el('lesson-check').disabled=false;
-  if(step){
-    el('lesson-question').textContent=step.question;
-    step.options.forEach((text,i)=>{
-      const label=element('label'), input=element('input');input.type='radio';input.name='lesson-answer';input.value=String(i);
-      label.append(input,element('span',text));el('lesson-options').append(label);
-    });
-  }
-  if(focus)el('lesson-title').focus();
-}
-el('nav-work').addEventListener('click',()=>setMode(false));
-el('nav-learn').addEventListener('click',()=>setMode(true));
-el('lesson-work').addEventListener('click',()=>setMode(false));
-el('lesson-restart').addEventListener('click',()=>{lessonIndex=0;renderLesson(true);});
-el('lesson-form').addEventListener('submit',e=>{
-  e.preventDefault();if(passed||lessonIndex>=modules.length)return;
-  const choice=el('lesson-options').querySelector('input:checked');const step=modules[lessonIndex];
-  if(!choice){el('lesson-feedback').textContent='Сначала выбери вариант.';return;}
-  passed=Number(choice.value)===step.correct;
-  el('lesson-feedback').textContent=passed?step.success:'Попробуй ещё раз. '+step.hint;
-  if(passed){
-    for(const input of el('lesson-options').querySelectorAll('input'))input.disabled=true;
-    el('lesson-check').disabled=true;el('lesson-next').hidden=false;el('lesson-next').focus();
-  }
-});
-el('lesson-next').addEventListener('click',()=>{if(passed){lessonIndex++;renderLesson(true);}});
-renderLesson();
+<script>
 if(new URLSearchParams(location.search).get('sample')==='1')openSample();
-
 </script>
 </body></html>

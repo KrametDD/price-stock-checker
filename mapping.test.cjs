@@ -50,14 +50,3 @@ test('UTF-16 with BOM and Windows-1251 can be read; XLSX is rejected with instru
  assert.throws(()=>decodeText(Uint8Array.from([0x50,0x4b,0x03,0x04])),/CSV UTF-8/);
 });
 
-test('practice tasks agree with the bundled stock and duplicate examples',()=>{
- const script=html.match(/<script id="training-script">([\s\S]*?)<\/script>/)[1];
- const modules=vm.runInNewContext(script.split('let lessonIndex=')[0]+';modules');
- assert.equal(modules.length,3);
- modules.forEach(m=>assert.ok(m.options[m.correct]&&m.hint&&m.success));
- const r=reconcile(a,b,options);
- for(const [sku,issue,pattern] of [['A-002','Остаток',/у поставщика 0.*магазина 7/],['D-001','Дубликат артикула',/строках 5 и 6/]]){
-   assert.ok(r.issues.some(([key,type])=>key===sku&&type===issue));
-   assert.ok(modules.some(m=>m.data.includes(sku)&&pattern.test(m.data)));
- }
-});
