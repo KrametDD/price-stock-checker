@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сверка прайсов и остатков</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:#18272e;font:16px/1.55 system-ui,sans-serif}main{max-width:70rem;margin:auto;padding:2rem 1rem 4rem}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.1;margin:.25rem 0 1rem}h2{font-size:1.3rem}.tag{color:#2c6355;font-weight:700;letter-spacing:.07em;text-transform:uppercase;font-size:.8rem}p{max-width:72ch}section{margin:1rem 0;padding:1.25rem;background:#fff;border:1px solid #d6e0e2;border-radius:1rem}.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}.inputs label{display:grid;gap:.45rem;font-weight:650}input{width:100%;font:inherit}button{font:inherit;font-weight:650;border:1px solid #27624f;border-radius:.5rem;padding:.45rem .85rem;background:#27624f;color:white;cursor:pointer;margin:.35rem .35rem .35rem 0}button.alt{color:#205240;background:white}button:disabled{opacity:.5;cursor:default}#status{font-weight:600}.error{color:#962b27}.table{overflow:auto}table{width:100%;border-collapse:collapse;min-width:45rem}td,th{text-align:left;padding:.45rem;border-bottom:1px solid #d6e0e2;overflow-wrap:anywhere;max-width:18rem}th{color:#275549}code{background:#e8f0ee;padding:0 .2rem}small{color:#3f545a}
+</style>
+</head>
+<body><main>
+<div class="tag">Инструмент для интернет-магазина</div>
+<h1>Сверка прайсов и остатков</h1>
+<p>Сравните прайс поставщика и выгрузку учётной системы по артикулу. Файлы обрабатываются в браузере и никуда не отправляются. Исходные данные не изменяются.</p>
+<section><form id="form">
+<div class="inputs">
+<label>Прайс поставщика<input id="supplier" type="file" accept=".csv,text/csv" required></label>
+<label>Выгрузка магазина или 1С<input id="store" type="file" accept=".csv,text/csv" required></label>
+</div>
+<p><small>CSV в UTF-8 или Windows-1251, до 5 МБ на файл. Нужны столбцы «Артикул», «Цена», «Остаток» (или <code>sku</code>, <code>price</code>, <code>stock</code>). Сравнивайте цены в одной валюте и остатки в одинаковых единицах.</small></p>
+<button type="submit">Сверить файлы</button><button type="button" class="alt" id="demo">Показать пример</button><button type="button" class="alt" id="download" disabled>Скачать отчёт CSV</button>
+</form><p id="status" role="status" aria-live="polite"></p></section>
+<section id="results" hidden><h2>Расхождения</h2><p id="shown"></p><div class="table"><table><thead><tr><th>Артикул</th><th>Проблема</th><th>Цена поставщика</th><th>Цена магазина</th><th>Остаток поставщика</th><th>Остаток магазина</th><th>Примечание</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main>
+<script id="core">
+'use strict';
+const HEADERS = [
+  ['Артикул','sku','артикул','article'],
+  ['Цена','price','цена'],
+  ['Остаток','stock','остаток','qty','quantity','количество']
+];
+function splitCSV(input, sep, limit=50001) {
+  input=input.replace(/^\uFEFF/,'');
+  const rows=[]; let row=[], val='', quoted=false, afterQuote=false, line=1, start=1;
+  function flush() { row.push(val); val=''; afterQuote=false; }
+  function finish() { flush(); if(row.some(c=>c.trim()!=='')){rows.push({cells:row,line:start});if(rows.length>limit)throw Error('Слишком много строк: максимум 50 000 товарных строк.');} row=[]; }
+  for(let i=0;i<input.length;i++){
+    const c=input[i];
+    if(quoted){
+      if(c==='"'){if(input[i+1]==='"'){val+='"';i++;}else{quoted=false;afterQuote=true;}}
+      else {val+=c;if(c==='\n'||(c==='\r'&&input[i+1]!=='\n'))line++;}
+    } else if(c===sep){flush();}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&input[i+1]==='\n')i++;finish();line++;start=line;}
+    else if(afterQuote){if(c!==' '&&c!=='\t')throw Error('Строка '+line+': неожиданный символ после кавычек.');}
+    else if(c==='"'){if(val!=='')throw Error('Строка '+line+': кавычка внутри неэкранированного поля.');quoted=true;}
+    else {val+=c;}
+  }
+  if(quoted)throw Error('Строка '+start+': не закрыты кавычки.');
+  if(row.length||val!==''||afterQuote)finish();
+  return rows;
+}
+function findHeader(input) {
+  let err;
+  for(const sep of [';',',','\t']){
+    try {
+      const row=splitCSV(firstRecord(input),sep)[0];
+      if(!row)continue;
+      const cells=row.cells.map(c=>c.trim().toLowerCase());
+      const matches=HEADERS.map(([, ...aliases])=>cells.flatMap((c,i)=>aliases.includes(c)?[i]:[]));
+      if(matches.every(a=>a.length===1))return {sep,cols:matches.map(a=>a[0])};
+      if(matches.every(a=>a.length>0))err='Одноимённые обязательные столбцы встречаются несколько раз.';
+    }catch(e){err ||= e.message;}
+  }
+  throw Error(err||'Не найдены заголовки «Артикул», «Цена» и «Остаток».');
+}
+function firstRecord(s) {
+  let quoted=false;
+  for(let i=0;i<s.length;i++){
+    if(s[i]==='"'){if(quoted&&s[i+1]==='"')i++;else quoted=!quoted;}
+    else if(!quoted&&(s[i]==='\n'||s[i]==='\r')&&s.slice(0,i).trim())return s.slice(0,i);
+  }
+  return s;
+}
+function decimal(s,{signed=false,precision=2}={}) {
+  const v=s.trim().replace(/[\u00A0\u202F]/g,' ');
+  const m=/^(-?)([0-9]+|[0-9]{1,3}(?: [0-9]{3})+)(?:[,.]([0-9]+))?$/.exec(v);
+  if(!m||(!signed&&m[1])||(m[3]?.length||0)>precision)return null;
+  const whole=m[2].replace(/ /g,'').replace(/^0+(?=\d)/,'');
+  const frac=(m[3]||'').replace(/0+$/,'');
+  return (m[1]&&(whole!=='0'||frac)?'-':'')+whole+(frac?'.'+frac:'');
+}
+function parseSource(input,label) {
+  try {
+    const {sep,cols}=findHeader(input);
+    const all=splitCSV(input,sep);
+    const headerSize=all.shift().cells.length;
+    const records=new Map(), issues=[];
+    for(const {cells,line} of all){
+      const sku=(cells[cols[0]]||'').trim();
+      const p=(cells[cols[1]]||'').trim(), q=(cells[cols[2]]||'').trim();
+      const data={line, malformed:cells.length!==headerSize,price:decimal(p),stock:decimal(q,{signed:true,precision:3})};
+      if(cells.length!==headerSize)issues.push([sku,'Структура строки','','','','',label+', строка '+line+': неверное число столбцов']);
+      if(!sku){issues.push(['','Нет артикула','','','','',label+', строка '+line]);continue;}
+      if(!records.has(sku))records.set(sku,[]);
+      records.get(sku).push(data);
+      if(data.price===null||data.stock===null){
+        const bad=[data.price===null?'цена':null,data.stock===null?'остаток':null].filter(Boolean).join(', ');
+        issues.push([sku,'Некорректное число','','','','',label+', строка '+line+': '+bad]);
+      }
+    }
+    return {records,issues,total:all.length};
+  }catch(e){throw Error(label+': '+e.message);}
+}
+function reconcile(supplier,store){
+  const a=parseSource(supplier,'Поставщик'), b=parseSource(store,'Магазин');
+  const issues=[...a.issues,...b.issues], keys=new Set([...a.records.keys(),...b.records.keys()]);
+  let same=0;
+  for(const key of keys){
+    const l=a.records.get(key)||[],r=b.records.get(key)||[];
+    if(l.length>1||r.length>1){
+      issues.push([key,'Дубликат артикула','','','','',[
+        l.length>1?'Поставщик: строки '+l.map(x=>x.line).join(', '):'',
+        r.length>1?'Магазин: строки '+r.map(x=>x.line).join(', '):''
+      ].filter(Boolean).join('; ')]);
+      continue;
+    }
+    const p=l[0], q=r[0];
+    const vals=[p?.price??'',q?.price??'',p?.stock??'',q?.stock??''];
+    if(!p||!q){issues.push([key,p?'Нет у магазина':'Нет у поставщика',...vals,'']);continue;}
+    if(p.malformed||q.malformed||p.price===null||q.price===null||p.stock===null||q.stock===null)continue;
+    const diff=[];
+    if(p.price!==q.price)diff.push('Цена');
+    if(p.stock!==q.stock)diff.push('Остаток');
+    if(diff.length)issues.push([key,diff.join(' и '),...vals,'']);
+    else same++;
+  }
+  return {issues,same,skuCount:keys.size,sourceRows:[a.total,b.total]};
+}
+const CSV_HEADER=['Артикул','Проблема','Цена поставщика','Цена магазина','Остаток поставщика','Остаток магазина','Примечание'];
+function reportCSV(issues){
+  const safe=(v,i)=>{
+    const s=String(v);
+    const isNumber=i>=2&&i<=5&&/^-?\d+(?:\.\d+)?$/.test(s);
+    return '"'+(!isNumber&&/^[\s\u0000-\u001F]*[=+@-]|^[\t\r\n]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"';
+  };
+  return '\uFEFF'+[CSV_HEADER,...issues].map(row=>row.map(safe).join(';')).join('\r\n')+'\r\n';
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const demoSupplier='Артикул;Цена;Остаток\nA-001;120,00;8\nA-002;250,00;10\nA-003;99;2\nD-001;10;3\nD-001;11;2\nQ-001;90;нет данных\nA-004;25;12\nA-005;1 250,50;3\n';
+const demoStore='sku;price;stock\nA-001;110;8\nA-002;250;7\nA-003;99;2\nD-001;10;3\nQ-001;90;3\nZ-001;26;11\nA-005;1250.50;3\n';
+let current=null, seq=0;
+function reset(message=''){
+  current=null;el('results').hidden=true;el('rows').replaceChildren();el('download').disabled=true;
+  el('status').className='';el('status').textContent=message;
+}
+function show(a,b){
+  const r=reconcile(a,b);current=r;
+  const rows=el('rows'), fragment=document.createDocumentFragment();
+  for(const fields of r.issues.slice(0,250)){
+    const tr=document.createElement('tr');
+    for(const val of fields){const td=document.createElement('td');td.textContent=val;tr.append(td);}
+    fragment.append(tr);
+  }
+  rows.replaceChildren(fragment);
+  el('status').textContent='Артикулов: '+r.skuCount+' · Совпало: '+r.same+' · Замечаний: '+r.issues.length+
+    '. Строк: поставщик '+r.sourceRows[0]+', магазин '+r.sourceRows[1]+'.';
+  el('shown').textContent=r.issues.length>250?'Показаны первые 250 замечаний. Полный список в CSV.':r.issues.length?'Проверьте указанные позиции по исходным файлам.':'Замечаний нет.';
+  el('results').hidden=false;el('download').disabled=false;
+}
+function error(e){reset(e.message||'Не удалось прочитать файл.');el('status').className='error';}
+async function readFile(file){
+  if(!file)throw Error('Выберите два CSV-файла.');
+  if(file.size>5*1024*1024)throw Error('Файл превышает лимит 5 МБ.');
+  const bytes=await file.arrayBuffer();
+  if(new Uint8Array(bytes).some(b=>b===0))throw Error('Ожидается текстовый CSV в UTF-8 или Windows-1251.');
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+  catch{return new TextDecoder('windows-1251').decode(bytes);}
+}
+el('form').addEventListener('submit',async e=>{
+  e.preventDefault();const n=++seq;reset('Сверяю файлы…');
+  try{const a=await readFile(el('supplier').files[0]);const b=await readFile(el('store').files[0]);if(n===seq)show(a,b);}
+  catch(e){if(n===seq)error(e);}
+});
+for(const id of ['supplier','store'])el(id).addEventListener('change',()=>{seq++;reset();});
+el('demo').addEventListener('click',()=>{seq++;reset();try{show(demoSupplier,demoStore);}catch(e){error(e);}});
+el('download').addEventListener('click',()=>{
+  if(!current)return;
+  const url=URL.createObjectURL(new Blob([reportCSV(current.issues)],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='расхождения.csv';document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+});
+</script>
+</body></html>
