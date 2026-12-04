@@ -36,10 +36,17 @@ th{background:#edf1f6;color:#253a57;font-size:.86rem}tbody tr:nth-child(even){ba
 #summary,#shown{color:var(--muted)}footer{margin-top:1.4rem}
  .paste-row{display:flex;align-items:end;gap:.55rem 1rem;flex-wrap:wrap}.paste-row label{flex:1;min-width:min(100%,14rem)}.paste-row select{display:block}
 @media(max-width:650px){main{padding-top:1rem}}
+
+.guide-trigger{background:#e8f1ff;color:#153a80;border-color:#96b9f1;margin-left:auto}
+#guide-backdrop{position:fixed;inset:0;z-index:20;overflow:hidden}
+#guide-spot{position:absolute;box-shadow:0 0 0 180vmax rgb(20 30 47 / .60);border:2px solid #a4c7fc;border-radius:.45rem;pointer-events:none}
+#guide-dialog{position:fixed;z-index:21;width:min(23rem,100% - 1.5rem);max-height:calc(100vh - 1.5rem);overflow:auto;background:white;border:1px solid var(--line);border-radius:.5rem;padding:.8rem 1rem;box-shadow:0 .6rem 1.8rem rgb(0 0 0 / .23)}
+#guide-dialog p{color:var(--muted)}.guide-head,.guide-buttons{display:flex;align-items:center;gap:.45rem}.guide-head{justify-content:space-between}.guide-buttons{justify-content:flex-end}
+#guide-count{font-size:.82rem;color:var(--blue);font-weight:700}#guide-close{border:0;font-size:1.2rem;padding:.05rem .45rem}
 </style>
 </head>
 <body>
-<header class="topbar"><div class="bar-inner"><span class="brand">Контроль каталога</span>
+<header class="topbar"><div class="bar-inner"><span class="brand">Контроль каталога</span><button type="button" class="guide-trigger" id="guide-open" aria-haspopup="dialog">Как использовать</button>
 
 </div></header>
 <main><div id="workspace">
@@ -51,7 +58,8 @@ th{background:#edf1f6;color:#253a57;font-size:.86rem}tbody tr:nth-child(even){ba
 </div>
 <details id="paste-tools"><summary>Вставить из Excel вместо загрузки</summary>
 <div class="paste-row"><label>Куда добавить таблицу <select id="paste-target"><option value="0">Прайс поставщика</option><option value="1">Файл магазина или 1С</option></select></label></div>
-<label>Скопируйте ячейки вместе с заголовками<textarea id="paste-data" rows="3"></textarea></label>
+<label>Скопируйте ячейки вместе с заголовками<textarea id="paste-data" rows="3" aria-describedby="paste-keys"></textarea></label>
+<small id="paste-keys">В Excel нажмите Ctrl+C, затем кликните в поле выше и нажмите Ctrl+V.</small><br>
 <button class="alt" type="button" id="paste-use">Добавить таблицу</button>
 <p id="paste-status" role="status"></p></details>
 <details><summary>Как взять файл из 1С или 1С‑Битрикс</summary>
@@ -68,7 +76,14 @@ th{background:#edf1f6;color:#253a57;font-size:.86rem}tbody tr:nth-child(even){ba
 <p><small>Это отчёт для проверки, не файл для импорта. После исправления выгрузите свежие данные и повторите сверку.</small></p></section>
 </div>
 <footer><small>Справка: <a href="https://v8.1c.ru/upload/static/instrukciya-po-ehkspluatacii-v8.pdf#page=233">1С:Предприятие</a>, <a href="https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=42&amp;LESSON_ID=12317">1С-Битрикс</a>, <a href="https://woocommerce.com/document/product-csv-importer-exporter/">WooCommerce</a>, <a href="https://help.shopify.com/en/manual/inventory-and-locations/setup/inventory-csv">Shopify</a>.</small></footer>
+<section id="guide-example" class="surface" hidden aria-hidden="true"><small>Учебный пример</small><p id="guide-example-text"></p></section>
 </main>
+<div id="guide-backdrop" hidden aria-hidden="true"><div id="guide-spot"></div></div>
+<div id="guide-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="guide-title" aria-describedby="guide-text">
+ <div class="guide-head"><span id="guide-count"></span><button type="button" class="alt" id="guide-close" aria-label="Закрыть подсказки">×</button></div>
+ <h2 tabindex="-1" id="guide-title"></h2><p id="guide-text"></p>
+ <div class="guide-buttons"><button type="button" id="guide-prev" class="alt">Назад</button><button type="button" id="guide-next">Далее</button></div>
+</div>
 <script id="core">
 'use strict';
 const HEADERS = [
@@ -420,5 +435,70 @@ const samplePair=[{"name": "supplier-sample.csv", "content": "Код поста�
 </script>
 <script>
 if(new URLSearchParams(location.search).get('sample')==='1')openSample();
+</script>
+<script id="tour-script">
+'use strict';
+const guideSteps=[
+ {target:'#open-files .inputs',title:'Выберите файл',text:'Загрузите CSV или TSV в нужную колонку: поставщик слева, магазин справа. Одного файла достаточно, чтобы проверить формат и найти ошибки.'},
+ {target:'#paste-tools summary',title:'Или вставьте из Excel',text:'В Excel выделите ячейки вместе с заголовками и нажмите Ctrl+C. Здесь раскройте «Вставить из Excel вместо загрузки», выберите назначение, нажмите Ctrl+V в поле и «Добавить таблицу».'},
+ {target:'#mapping > h2',example:'Колонки: артикул → Код товара · цена → Цена · остаток → Количество',title:'Проверьте колонки',text:'После загрузки сверка покажет, где нашла артикул, цену и остаток. Исправьте выбор, если названия нестандартные. Для сравнения двух файлов нажмите «Сверить два файла».'},
+ {target:'#results .result-head',example:'Расхождения: A-002 · Остаток поставщика: 0 · Остаток магазина: 7',title:'Проверьте расхождения',text:'Фильтр «Остаток» показывает только различия по количеству. «Скачать полный отчёт CSV» выгружает все замечания, даже если на экране включён фильтр.'}
+];
+let guideIndex=-1,guideTarget=null,guideScroll=0,guideReturn=null;
+function guidePosition(){
+ if(guideIndex<0||!guideTarget)return;
+ const rect=guideTarget.getBoundingClientRect(),width=document.documentElement.clientWidth,height=window.innerHeight;
+ const top=Math.max(4,Math.min(height-8,rect.top-5)),left=Math.max(4,rect.left-5);
+ const right=Math.min(width-4,rect.right+5),bottom=Math.max(top+4,Math.min(height-4,rect.bottom+5));
+ Object.assign(el('guide-spot').style,{top:top+'px',left:left+'px',width:Math.max(4,right-left)+'px',height:(bottom-top)+'px'});
+ const dialog=el('guide-dialog'),d=dialog.getBoundingClientRect(),gap=12;
+ let x=left,y=bottom+gap;
+ if(width-right>=d.width+gap*2){x=right+gap;y=top;}
+ else if(top>=d.height+gap*2&&height-bottom<d.height+gap*2)y=top-gap-d.height;
+ x=Math.max(gap,Math.min(width-d.width-gap,x));
+ y=Math.max(gap,Math.min(height-d.height-gap,y));
+ Object.assign(dialog.style,{left:x+'px',top:y+'px'});
+}
+function guideShow(i){
+ guideIndex=i;
+ const step=guideSteps[i], found=document.querySelector(step.target);
+ const example=el('guide-example');
+ example.hidden=true;
+ if(found?.getClientRects().length)guideTarget=found;
+ else {
+   example.hidden=false;el('guide-example-text').textContent=step.example;
+   guideTarget=example;
+ }
+ el('guide-count').textContent='Шаг '+(i+1)+' из '+guideSteps.length;
+ el('guide-title').textContent=step.title;el('guide-text').textContent=step.text;
+ el('guide-prev').hidden=i===0;el('guide-next').textContent=i===guideSteps.length-1?'Готово':'Далее';
+ guideTarget.scrollIntoView({block:'center',behavior:'instant'});
+ guidePosition();el('guide-title').focus({preventScroll:true});
+}
+function guideClose(){
+ if(guideIndex<0)return;
+ guideIndex=-1;guideTarget=null;
+ for(const id of ['guide-backdrop','guide-dialog','guide-example'])el(id).hidden=true;
+ document.querySelector('main').inert=false;document.querySelector('.topbar').inert=false;
+ window.scrollTo({top:guideScroll,behavior:'instant'});guideReturn?.focus({preventScroll:true});
+}
+el('guide-open').addEventListener('click',()=>{
+ guideScroll=window.scrollY;guideReturn=document.activeElement;
+ document.querySelector('main').inert=true;document.querySelector('.topbar').inert=true;
+ el('guide-backdrop').hidden=false;el('guide-dialog').hidden=false;guideShow(0);
+});
+el('guide-next').addEventListener('click',()=>guideIndex+1===guideSteps.length?guideClose():guideShow(guideIndex+1));
+el('guide-prev').addEventListener('click',()=>{if(guideIndex>0)guideShow(guideIndex-1);});
+el('guide-close').addEventListener('click',guideClose);
+el('guide-backdrop').addEventListener('click',guideClose);
+window.addEventListener('resize',guidePosition);window.addEventListener('scroll',guidePosition,{passive:true});
+document.addEventListener('keydown',e=>{
+ if(guideIndex<0)return;
+ if(e.key==='Escape'){e.preventDefault();guideClose();return;}
+ if(e.key!=='Tab')return;
+ const buttons=[...el('guide-dialog').querySelectorAll('button:not([hidden])')];
+ if(e.shiftKey&&(document.activeElement===buttons[0]||document.activeElement===el('guide-title'))){e.preventDefault();buttons.at(-1).focus();}
+ else if(!e.shiftKey&&document.activeElement===buttons.at(-1)){e.preventDefault();buttons[0].focus();}
+});
 </script>
 </body></html>
