@@ -50,3 +50,16 @@ test('UTF-16 with BOM and Windows-1251 can be read; XLSX is rejected with instru
  assert.throws(()=>decodeText(Uint8Array.from([0x50,0x4b,0x03,0x04])),/CSV UTF-8/);
 });
 
+
+test('report includes exact signed numeric differences without guessing missing values',()=>{
+ const make=rows=>'Артикул;Цена;Остаток\n'+rows.join('\n');
+ const supplier=make(['0001;10000000000000000.01;-0,001','A;1;2','B;9;3','D;2;3','D;3;3','F;5;4']);
+ const shop=make(['0001;10000000000000000;0,003','A;1;1','B;9;','D;5;3']);
+ const table=splitCSV(reportCSV(reconcile(supplier,shop).issues),';');
+ const bySku=new Map(Array.from(table.slice(1),r=>[r.cells[0],Array.from(r.cells)]));
+ assert.deepEqual(bySku.get('0001').slice(7),['+0.01','-0.004']);
+ assert.deepEqual(bySku.get('A').slice(7),['0','+1']);
+ for(const sku of ['B','D','F'])assert.deepEqual(bySku.get(sku).slice(7),['','']);
+ assert.equal(table[0].cells.length,9);
+ assert.ok(table.every(r=>r.cells.length===9));
+});

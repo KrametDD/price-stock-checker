@@ -70,9 +70,9 @@ th{background:#edf1f6;color:#253a57;font-size:.86rem}tbody tr:nth-child(even){ba
 <div class="inputs" id="panels"></div><button id="compare" type="button" disabled>Сверить два файла</button></section>
 <p id="status" role="status" aria-live="polite"></p>
 <section class="surface" id="results" hidden><div class="result-head"><h2 tabindex="-1" id="result-title">Расхождения</h2><button type="button" class="alt" id="download" disabled>Скачать полный отчёт CSV</button></div>
-<p id="summary"></p><div id="filters" class="filters" aria-label="Фильтр замечаний"></div>
+<p id="summary"></p><p class="muted">Разница = поставщик минус магазин. «+» значит выше у поставщика, «−» значит ниже.</p><div id="filters" class="filters" aria-label="Фильтр замечаний"></div>
 <p id="shown" aria-live="polite"></p>
-<div class="table"><table><thead><tr><th>Артикул</th><th>Проблема</th><th>Цена поставщика</th><th>Цена магазина</th><th>Остаток поставщика</th><th>Остаток магазина</th><th>Где проверить и что делать</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="table"><table><thead><tr><th>Артикул</th><th>Проблема</th><th>Цена поставщика</th><th>Цена магазина</th><th>Остаток поставщика</th><th>Остаток магазина</th><th>Разница</th><th>Где проверить и что делать</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p><small>Это отчёт для проверки, не файл для импорта. После исправления выгрузите свежие данные и повторите сверку.</small></p></section>
 </div>
 <footer><small>Справка: <a href="https://v8.1c.ru/upload/static/instrukciya-po-ehkspluatacii-v8.pdf#page=233">1С:Предприятие</a>, <a href="https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=42&amp;LESSON_ID=12317">1С-Битрикс</a>, <a href="https://woocommerce.com/document/product-csv-importer-exporter/">WooCommerce</a>, <a href="https://help.shopify.com/en/manual/inventory-and-locations/setup/inventory-csv">Shopify</a>.</small></footer>
@@ -247,14 +247,36 @@ function reconcile(supplier,store,options={}){
   }
   return {issues,same,skuCount:keys.size,sourceRows:[a.total,b.total]};
 }
-const CSV_HEADER=['Артикул','Проблема','Цена поставщика','Цена магазина','Остаток поставщика','Остаток магазина','Примечание'];
+// Compare decimal strings as scaled integers, not binary floating point.
+function subtractDecimal(a,b,precision){
+  const scale=10n**BigInt(precision);
+  const toUnits=value=>{
+    const [whole,fraction='']=value.replace(/^-/,'').split('.');
+    const units=BigInt(whole)*scale+BigInt(fraction.padEnd(precision,'0'));
+    return value.startsWith('-')?-units:units;
+  };
+  const n=toUnits(a)-toUnits(b);
+  if(n===0n)return '0';
+  const magnitude=n<0n?-n:n;
+  const fraction=(magnitude%scale).toString().padStart(precision,'0').replace(/0+$/,'');
+  return (n<0n?'-':'+')+(magnitude/scale).toString()+(fraction?'.'+fraction:'');
+}
+function rowDeltas(row){
+  if(!['Цена','Остаток','Цена и Остаток'].includes(row[1]))return ['',''];
+  return [[2,3,2],[4,5,3]].map(([i,j,precision])=>{
+    const a=row[i],b=row[j];
+    return typeof a==='string'&&typeof b==='string'&&/^-?\d+(?:\.\d+)?$/.test(a)&&/^-?\d+(?:\.\d+)?$/.test(b)
+      ? subtractDecimal(a,b,precision) : '';
+  });
+}
+const CSV_HEADER=['Артикул','Проблема','Цена поставщика','Цена магазина','Остаток поставщика','Остаток магазина','Примечание','Разница цены (поставщик − магазин)','Разница остатка (поставщик − магазин)'];
 function reportCSV(issues){
   const safe=(v,i)=>{
     const s=String(v);
-    const isNumber=i>=2&&i<=5&&/^-?\d+(?:\.\d+)?$/.test(s);
+    const isNumber=(i>=2&&i<=5&&/^-?\d+(?:\.\d+)?$/.test(s))||(i>=7&&i<=8&&/^[+-]?\d+(?:\.\d+)?$/.test(s));
     return '"'+(!isNumber&&/^[\s\u0000-\u001F]*[=+@-]|^[\t\r\n]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"';
   };
-  return '\uFEFF'+[CSV_HEADER,...issues].map(row=>row.map(safe).join(';')).join('\r\n')+'\r\n';
+  return '\uFEFF'+[CSV_HEADER,...issues.map(row=>[...row,...rowDeltas(row)])].map(row=>row.map(safe).join(';')).join('\r\n')+'\r\n';
 }
 </script>
 <script>
@@ -374,7 +396,13 @@ function render(){
   const {issues}=current;
   const filtered=issues.filter(x=>groupTypes[filterIndex][1](x[1]));
   const frag=document.createDocumentFragment();
-  filtered.slice(0,250).forEach(x=>appendRow(frag,[x[0]||'—',x[1],...x.slice(2,6).map(v=>v===''?'—':v),[x[6],actions[x[1]]].filter(Boolean).join('. ')]));
+  filtered.slice(0,250).forEach(x=>{
+    const changes=rowDeltas(x).flatMap((v,i)=>!v||v==='0'?[]:[
+      fields[i+1]+': '+v.replace('-','−').replace('.',',')
+    ]);
+    appendRow(frag,[x[0]||'—',x[1],...x.slice(2,6).map(v=>v===''?'—':v),
+      changes.join(' · ')||'—',[x[6],actions[x[1]]].filter(Boolean).join('. ')]);
+  });
   el('rows').replaceChildren(frag);
   el('shown').textContent=filtered.length?(filtered.length>250?'Показаны первые 250 из '+filtered.length+'. Полный список в CSV.':'Замечаний в этой группе: '+filtered.length+'.'):'В этой группе нет замечаний.';
   [...el('filters').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===filterIndex)));
@@ -442,7 +470,7 @@ const guideSteps=[
  {target:'#open-files .inputs',title:'Выберите файл',text:'Загрузите CSV или TSV в нужную колонку: поставщик слева, магазин справа. Одного файла достаточно, чтобы проверить формат и найти ошибки.'},
  {target:'#paste-tools summary',title:'Или вставьте из Excel',text:'В Excel выделите ячейки вместе с заголовками и нажмите Ctrl+C. Здесь раскройте «Вставить из Excel вместо загрузки», выберите назначение, нажмите Ctrl+V в поле и «Добавить таблицу».'},
  {target:'#mapping > h2',example:'Колонки: артикул → Код товара · цена → Цена · остаток → Количество',title:'Проверьте колонки',text:'После загрузки сверка покажет, где нашла артикул, цену и остаток. Исправьте выбор, если названия нестандартные. Для сравнения двух файлов нажмите «Сверить два файла».'},
- {target:'#results .result-head',example:'Расхождения: A-002 · Остаток поставщика: 0 · Остаток магазина: 7',title:'Проверьте расхождения',text:'Фильтр «Остаток» показывает только различия по количеству. «Скачать полный отчёт CSV» выгружает все замечания, даже если на экране включён фильтр.'}
+ {target:'#results .result-head',example:'Расхождения: A-002 · Поставщик: 0 · Магазин: 7 · Разница: −7',title:'Проверьте расхождения',text:'Фильтр «Остаток» показывает только различия по количеству. «Скачать полный отчёт CSV» выгружает все замечания, даже если на экране включён фильтр.'}
 ];
 let guideIndex=-1,guideTarget=null,guideScroll=0,guideReturn=null;
 function guidePosition(){
